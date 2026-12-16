@@ -29,7 +29,18 @@ def sample_box(features, box, output_size=(2, 2)):
     and out-of-center sample locations use border clamping. Boxes themselves
     must lie within the feature rectangle. This is not torchvision RoIAlign.
     """
-    channels, height, width = feature_shape(features)
+    return _sample_box(features, box, output_size, feature_shape(features))
+
+
+def iter_box_samples(features, boxes, output_size=(2, 2)):
+    """Sample in input order, validating the full grid once for this batch."""
+    shape = feature_shape(features)
+    for box in boxes:
+        yield _sample_box(features, box, output_size, shape)
+
+
+def _sample_box(features, box, output_size, shape):
+    _, height, width = shape
     if not isinstance(box, Box) or box.x1 < 0 or box.y1 < 0 or box.x2 > width or box.y2 > height:
         raise ValueError("box must lie inside the feature grid")
     if len(output_size) != 2 or any(isinstance(v, bool) or not isinstance(v, int) or v <= 0 for v in output_size):

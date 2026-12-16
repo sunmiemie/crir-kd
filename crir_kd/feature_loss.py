@@ -2,7 +2,7 @@
 
 import math
 from .boxes import finite_number
-from .sampling import feature_shape, sample_box
+from .sampling import feature_shape, iter_box_samples
 
 
 def feature_mse(student, teacher, normalize=False):
@@ -28,5 +28,8 @@ def feature_mse(student, teacher, normalize=False):
 def local_feature_losses(student, teacher, student_boxes, teacher_boxes, output_size=(2, 2), normalize=False):
     if len(student_boxes) != len(teacher_boxes):
         raise ValueError("student and teacher must have the same GT instance count")
-    return [feature_mse(sample_box(student, sb, output_size), sample_box(teacher, tb, output_size), normalize)
-            for sb, tb in zip(student_boxes, teacher_boxes)]
+    if len(student_boxes) == 0:
+        return []
+    student_samples = iter_box_samples(student, student_boxes, output_size)
+    teacher_samples = iter_box_samples(teacher, teacher_boxes, output_size)
+    return [feature_mse(left, right, normalize) for left, right in zip(student_samples, teacher_samples)]
