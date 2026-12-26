@@ -1,6 +1,7 @@
 import tempfile
 from pathlib import Path
 import unittest
+import xml.etree.ElementTree as ET
 
 from test_image_headers import png_header
 from crir_kd.box_svg import box_svg
@@ -33,7 +34,13 @@ class YoloDatasetTests(unittest.TestCase):
         self.assertEqual(report["class_counts"], {0: len(expected)})
         boxes = report["images"][0]["boxes"]
         self.assertEqual(len(boxes), len(expected))
-        self.assertIn("<svg", box_svg(width, height, boxes))
+        svg = ET.fromstring(box_svg(width, height, boxes))
+        rectangles = svg.findall("{http://www.w3.org/2000/svg}rect")[1:]  # Skip the background.
+        self.assertEqual(len(rectangles), len(boxes))
+        for rect in rectangles:
+            x, y, w, h = (float(rect.attrib[key]) for key in ("x", "y", "width", "height"))
+            self.assertLessEqual(x + w, width)
+            self.assertLessEqual(y + h, height)
         for row, original in zip(boxes, expected):
             for value, target in zip(row["xywh"], original):
                 self.assertAlmostEqual(value, target)

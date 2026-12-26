@@ -11,6 +11,15 @@ class BoxSvgTests(unittest.TestCase):
         self.assertNotIn("<script>", svg)
         self.assertIn('width="4" height="5"', svg)
 
+    def test_fractional_edge_box_and_label_keep_their_coordinates(self):
+        xywh = [3838.4375, 2157.96875, 1.5625, 2.03125]
+        root = ET.fromstring(box_svg(3840, 2160, [{"xywh": xywh}]))
+        rect = root.findall("{http://www.w3.org/2000/svg}rect")[1]
+        label = root.find("{http://www.w3.org/2000/svg}text")
+        self.assertEqual([float(rect.attrib[key]) for key in ("x", "y", "width", "height")], xywh)
+        self.assertEqual(float(label.attrib["x"]), xywh[0])
+        self.assertEqual(float(label.attrib["y"]), xywh[1] - 2)
+
     def test_outside_boxes_are_reported(self):
         with self.assertRaises(ValueError):
             box_svg(10, 10, [{"xywh": [9, 9, 2, 2]}])

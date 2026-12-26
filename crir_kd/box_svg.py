@@ -4,6 +4,11 @@ from html import escape
 from .boxes import Box
 
 
+def _coordinate(value):
+    # Six significant digits (:g) can move a validated edge past the canvas.
+    return str(value).removesuffix(".0")
+
+
 def box_svg(width, height, annotations, title="Annotation coordinate check"):
     if any(isinstance(value, bool) or not isinstance(value, int) or value <= 0 for value in (width, height)):
         raise ValueError("SVG dimensions must be positive integers")
@@ -18,6 +23,7 @@ def box_svg(width, height, annotations, title="Annotation coordinate check"):
         if box.x1 < 0 or box.y1 < 0 or box.x2 > width or box.y2 > height:
             raise ValueError("annotation extends outside the canvas")
         label = escape(str(row.get("label", row.get("class_id", index))))
-        lines.append(f'<rect x="{box.x1:g}" y="{box.y1:g}" width="{box.width:g}" height="{box.height:g}" fill="none" stroke="#2563eb" stroke-width="1"/>')
-        lines.append(f'<text x="{box.x1:g}" y="{max(10, box.y1 - 2):g}" font-size="10">{label}</text>')
+        x, y, w, h = map(_coordinate, box.as_xywh())
+        lines.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="#2563eb" stroke-width="1"/>')
+        lines.append(f'<text x="{x}" y="{_coordinate(max(10, box.y1 - 2))}" font-size="10">{label}</text>')
     return "\n".join(lines + ["</svg>"])
